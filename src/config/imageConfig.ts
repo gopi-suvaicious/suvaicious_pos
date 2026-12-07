@@ -24,5 +24,5 @@ export const getProductImage = (filename?: string): string => {
     return trimmed;
   }
   const cleanName = trimmed.replace(/^\/+/, '');
-  return `${import.meta.env.BASE_URL}${PRODUCT_IMAGE_DIRECTORY}/${cleanName}`;
+  return `${import.meta.env.BASE_URL}${PRODUCT_IMAGE_DIRECTORY}/${encodeURIComponent(cleanName)}`;
 };
