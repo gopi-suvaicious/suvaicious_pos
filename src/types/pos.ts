@@ -1,4 +1,4 @@
-﻿export type FoodType = 'veg' | 'non-veg' | 'egg';
+export type FoodType = 'veg' | 'non-veg' | 'egg';
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -68,10 +68,69 @@ export interface HeldOrder {
   heldAt: string;
 }
 
-export type FoodTypeFilter = 'all' | 'veg' | 'non-veg';
 
 export type OrderType = 'Dine-In' | 'Takeaway' | 'Delivery';
 
 export type DiscountType = 'percent' | 'flat';
 
 export type PaymentMethod = 'Cash' | 'UPI' | 'Card' | 'Split';
+
+export type BillAlign = 'left' | 'center' | 'right';
+export type PaperSize = '58mm' | '80mm' | 'A4';
+
+export interface BillCustomizationSettings {
+  // Branding
+  logoDataUrl: string;
+  restaurantName: string;
+  tagline: string;
+  address: string;
+  phone: string;
+  email: string;
+  gstin: string;
+  fssai: string;
+  websiteOrSocial: string;
+
+  // Header layout & visibility
+  logoSize: number;
+  logoAlign: BillAlign;
+  nameAlign: BillAlign;
+  nameFontSize: number;
+  nameBold: boolean;
+  showLogo: boolean;
+  showName: boolean;
+  showTagline: boolean;
+  showAddress: boolean;
+  showPhone: boolean;
+  showEmail: boolean;
+  showGstin: boolean;
+  showFssai: boolean;
+  showWebsite: boolean;
+
+  // Content & metadata
+  billTitle: string;
+  cashierName: string;
+  showBillNumber: boolean;
+  showOrderNumber: boolean;
+  showDateTime: boolean;
+  showTableNumber: boolean;
+  showCustomerName: boolean;
+  showCustomerPhone: boolean;
+  showCashierName: boolean;
+
+  // Tax & charges
+  serviceChargePercent: number;
+  useIgst: boolean;
+
+  // Footer
+  thankYouMessage: string;
+  refundPolicy: string;
+  promoMessage: string;
+  termsAndConditions: string;
+  showThankYou: boolean;
+  showRefundPolicy: boolean;
+  showPromoMessage: boolean;
+  showTerms: boolean;
+
+  // Paper format
+  paperSize: PaperSize;
+}

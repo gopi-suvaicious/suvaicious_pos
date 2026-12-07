@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Banknote,
   CheckCircle2,
@@ -8,7 +8,14 @@ import {
   Split,
   X,
 } from 'lucide-react';
-import { CartItem, OrderType, PaymentMethod } from '../types/pos';
+import {
+  BillCustomizationSettings,
+  CartItem,
+  OrderType,
+  PaymentMethod,
+} from '../types/pos';
+import { ReceiptOrderData, ReceiptPreview } from './ReceiptPreview';
+import { applyPrintPageSize } from '../utils/billSettings';
 
 interface PaymentModalProps {
   isOpen: boolean;
@@ -20,6 +27,7 @@ interface PaymentModalProps {
   discountAmount: number;
   gstAmount: number;
   grandTotal: number;
+  billSettings: BillCustomizationSettings;
   onClose: () => void;
   onCompletePayment: (
     method: PaymentMethod,
@@ -38,6 +46,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   discountAmount,
   gstAmount,
   grandTotal,
+  billSettings,
   onClose,
   onCompletePayment,
 }) => {
@@ -52,6 +61,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     String(grandTotal - Math.floor(grandTotal / 2)),
   );
   const [billGenerated, setBillGenerated] = useState<boolean>(false);
+  const [hasCompleted, setHasCompleted] = useState<boolean>(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -61,6 +71,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
       setSplitCash(String(half));
       setSplitDigital(String(grandTotal - half));
       setBillGenerated(false);
+      setHasCompleted(false);
     }
   }, [isOpen, grandTotal]);
 
@@ -90,13 +101,25 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     setBillGenerated(true);
   };
 
-  const handleFinishAndPrint = () => {
-    window.print();
+  const completeOnce = () => {
+    if (hasCompleted) return;
+    setHasCompleted(true);
     onCompletePayment(method, numericReceived, Math.max(0, balanceOrChange));
   };
 
+  const handleFinishAndPrint = () => {
+    if (hasCompleted) return;
+    applyPrintPageSize(billSettings.paperSize);
+    const onAfterPrint = () => {
+      window.removeEventListener('afterprint', onAfterPrint);
+      completeOnce();
+    };
+    window.addEventListener('afterprint', onAfterPrint);
+    window.print();
+  };
+
   const handleFinishOnly = () => {
-    onCompletePayment(method, numericReceived, Math.max(0, balanceOrChange));
+    completeOnce();
   };
 
   return (
@@ -241,50 +264,40 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               </div>
             </>
           ) : (
-            <div className="receipt-preview">
-              <div className="receipt-preview__head">
-                <strong>Suvaicious Bistro — Tax Invoice</strong>
-                <span>
-                  {orderType}
-                  {orderType === 'Dine-In' && tableNo ? ` • ${tableNo}` : ''}
-                </span>
-              </div>
-              <div className="receipt-preview__items">
-                {items.map((item) => (
-                  <div key={item.cartItemKey} className="receipt-line">
-                    <span>
-                      {item.quantity} × {item.product.name}
-                    </span>
-                    <span>₹{(item.unitPrice * item.quantity).toFixed(2)}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="receipt-preview__totals">
-                <div className="receipt-line">
-                  <span>Subtotal</span>
-                  <span>₹{subtotal.toFixed(2)}</span>
-                </div>
-                {discountAmount > 0 && (
-                  <div className="receipt-line">
-                    <span>Discount</span>
-                    <span>-₹{discountAmount.toFixed(2)}</span>
-                  </div>
-                )}
-                <div className="receipt-line">
-                  <span>GST (5%)</span>
-                  <span>₹{gstAmount.toFixed(2)}</span>
-                </div>
-                <div className="receipt-line receipt-line--bold">
-                  <span>Grand Total ({method})</span>
-                  <span>₹{grandTotal.toFixed(2)}</span>
-                </div>
-                {balanceOrChange > 0 && (
-                  <div className="receipt-line">
-                    <span>Change Returned</span>
-                    <span>₹{balanceOrChange.toFixed(2)}</span>
-                  </div>
-                )}
-              </div>
+            <div className="receipt-preview-wrap">
+              <ReceiptPreview
+                id="printable-receipt"
+                settings={billSettings}
+                order={
+                  {
+                    items,
+                    orderType,
+                    tableNo,
+                    customerName,
+                    billNumber: `INV-${String(Date.now()).slice(-4)}`,
+                    orderNumber: `ORD-${String(Date.now()).slice(-3)}`,
+                    dateTime: new Date().toLocaleString('en-IN', {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    }),
+                    subtotal,
+                    discountAmount,
+                    serviceChargeAmount:
+                      Math.round(
+                        Math.max(0, subtotal - discountAmount) *
+                          (billSettings.serviceChargePercent / 100) *
+                          100,
+                      ) / 100,
+                    cgstAmount: Math.round((gstAmount / 2) * 100) / 100,
+                    sgstAmount: Math.round((gstAmount / 2) * 100) / 100,
+                    igstAmount: gstAmount,
+                    grandTotal,
+                    paymentMethod: method,
+                    amountReceived: numericReceived,
+                    balanceOrChange: Math.max(0, balanceOrChange),
+                  } satisfies ReceiptOrderData
+                }
+              />
             </div>
           )}
         </div>
@@ -304,8 +317,16 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             <>
               <button
                 type="button"
+                className="btn-secondary"
+                onClick={onClose}
+              >
+                <span>Cancel</span>
+              </button>
+              <button
+                type="button"
                 className="cart-actions__kot"
                 onClick={handleFinishOnly}
+                disabled={hasCompleted}
               >
                 <CheckCircle2 size={15} />
                 <span>Done</span>
@@ -314,8 +335,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 type="button"
                 className="custom-modal__submit"
                 onClick={handleFinishAndPrint}
+                disabled={hasCompleted}
               >
-                <span>Print Receipt &amp; Close</span>
+                <span>Print</span>
                 <Printer size={16} />
               </button>
             </>

@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
@@ -55,6 +55,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [isCustomizable, setIsCustomizable] = useState(false);
   const [variants, setVariants] = useState<ProductVariant[]>([]);
   const [addOns, setAddOns] = useState<ProductAddOn[]>([]);
+  const [imageError, setImageError] = useState('');
 
   // Dropdown states
   const [isFoodTypeOpen, setIsFoodTypeOpen] = useState(false);
@@ -88,11 +89,13 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setIsCustomizable(Boolean(hasCustom));
       setVariants(editingProduct.variants ?? []);
       setAddOns(editingProduct.addOns ?? []);
+      setImageError('');
     } else {
       const defaultCat = categories[0]?.name ?? 'Main Course';
       setName('');
       setCategory(defaultCat);
       setPrice('150');
+      setImageError('');
       setFoodType('veg');
       setDescription('');
       setImage(createDishImage('paneer_curry', 'New Dish'));
@@ -127,6 +130,18 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      setImageError('Please select a JPG, PNG, or WebP image.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setImageError('Image size must be 2 MB or less.');
+      e.target.value = '';
+      return;
+    }
+    setImageError('');
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
@@ -134,6 +149,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       }
     };
     reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   const handleAddVariant = () => {
@@ -260,23 +276,52 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
             <div className="form-field">
               <span>Product Image</span>
-              <div className="image-upload-row">
-                <input
-                  type="text"
-                  value={image}
-                  onChange={(e) => setImage(e.target.value)}
-                  placeholder="Paste image URL or upload..."
-                />
-                <label className="upload-btn">
-                  <Upload size={14} />
-                  <span>Upload</span>
+              <div className="product-image-editor">
+                <div className="product-image-editor__preview">
+                  {image ? (
+                    <img src={image} alt={name || 'Product preview'} />
+                  ) : (
+                    <span>No Image</span>
+                  )}
+                </div>
+                <div className="product-image-editor__controls">
+                  <div className="image-upload-row">
+                    <label className="upload-btn">
+                      <Upload size={14} />
+                      <span>{image ? 'Change Image' : 'Upload Image'}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/jpg,image/png,image/webp"
+                        onChange={handleImageUpload}
+                        hidden
+                      />
+                    </label>
+                    {image && (
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => {
+                          setImage('');
+                          setImageError('');
+                        }}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
                   <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleImageUpload}
-                    hidden
+                    type="text"
+                    value={image}
+                    onChange={(e) => {
+                      setImage(e.target.value);
+                      setImageError('');
+                    }}
+                    placeholder="Or paste image URL..."
                   />
-                </label>
+                  {imageError && (
+                    <span className="form-error-text">{imageError}</span>
+                  )}
+                </div>
               </div>
             </div>
 

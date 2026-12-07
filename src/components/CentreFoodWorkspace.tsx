@@ -1,4 +1,4 @@
-﻿import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronLeft,
@@ -19,15 +19,13 @@ import {
 import {
   CartItem,
   CategoryItem,
-  FoodTypeFilter,
   HeldOrder,
   MenuProduct,
   ThemeMode,
-  UiScale,
 } from '../types/pos';
 import { ProductCard } from './ProductCard';
 import { CategoryDropdown } from './CategoryDropdown';
-import { FoodTypeDropdown } from './FoodTypeDropdown';
+
 
 interface CentreFoodWorkspaceProps {
   categories: CategoryItem[];
@@ -38,8 +36,6 @@ interface CentreFoodWorkspaceProps {
   onSearchChange: (value: string) => void;
   selectedCategory: string;
   onSelectCategory: (category: string) => void;
-  foodTypeFilter: FoodTypeFilter;
-  onFoodTypeChange: (filter: FoodTypeFilter) => void;
   availableOnly: boolean;
   onToggleAvailableOnly: () => void;
   onClearFilters: () => void;
@@ -48,8 +44,6 @@ interface CentreFoodWorkspaceProps {
   onDiscardHeldOrder: (orderId: string) => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
-  uiScale: UiScale;
-  onChangeUiScale: (scale: UiScale) => void;
   isEditMode: boolean;
   onEnterEditMode: () => void;
   onSaveEditMode: () => void;
@@ -73,8 +67,6 @@ export const CentreFoodWorkspace: React.FC<CentreFoodWorkspaceProps> = ({
   onSearchChange,
   selectedCategory,
   onSelectCategory,
-  foodTypeFilter,
-  onFoodTypeChange,
   availableOnly,
   onToggleAvailableOnly: _onToggleAvailableOnly,
   onClearFilters,
@@ -83,8 +75,6 @@ export const CentreFoodWorkspace: React.FC<CentreFoodWorkspaceProps> = ({
   onDiscardHeldOrder,
   theme,
   onToggleTheme,
-  uiScale,
-  onChangeUiScale,
   isEditMode,
   onEnterEditMode,
   onSaveEditMode,
@@ -160,9 +150,6 @@ export const CentreFoodWorkspace: React.FC<CentreFoodWorkspaceProps> = ({
       ) {
         return false;
       }
-      if (foodTypeFilter !== 'all' && product.foodType !== foodTypeFilter) {
-        return false;
-      }
       if (!isEditMode && availableOnly && !product.availability) {
         return false;
       }
@@ -186,7 +173,6 @@ export const CentreFoodWorkspace: React.FC<CentreFoodWorkspaceProps> = ({
     products,
     sortedCategories,
     selectedCategory,
-    foodTypeFilter,
     availableOnly,
     isEditMode,
     searchQuery,
@@ -195,7 +181,6 @@ export const CentreFoodWorkspace: React.FC<CentreFoodWorkspaceProps> = ({
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
     selectedCategory !== 'All Items' ||
-    foodTypeFilter !== 'all' ||
     !availableOnly;
 
   const handleCreateCategory = (e: React.FormEvent) => {
@@ -240,8 +225,6 @@ export const CentreFoodWorkspace: React.FC<CentreFoodWorkspaceProps> = ({
               </button>
             )}
           </div>
-
-          <FoodTypeDropdown value={foodTypeFilter} onChange={onFoodTypeChange} />
 
           <CategoryDropdown
             categories={visibleCategories}
@@ -360,28 +343,6 @@ export const CentreFoodWorkspace: React.FC<CentreFoodWorkspaceProps> = ({
               </button>
             </div>
           )}
-
-          <div className="scale-switch" role="group" aria-label="UI Size">
-            {(['sm', 'md', 'lg'] as UiScale[]).map((s) => (
-              <button
-                key={s}
-                type="button"
-                className={`scale-switch__btn ${
-                  uiScale === s ? 'scale-switch__btn--active' : ''
-                }`}
-                onClick={() => onChangeUiScale(s)}
-                title={
-                  s === 'sm'
-                    ? 'Compact Size'
-                    : s === 'md'
-                      ? 'Medium Size'
-                      : 'Large Size'
-                }
-              >
-                {s.toUpperCase()}
-              </button>
-            ))}
-          </div>
 
           <div className="theme-switch" role="group" aria-label="Color Theme">
             <button

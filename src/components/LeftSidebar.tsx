@@ -1,5 +1,5 @@
-﻿import React from 'react';
-import { Moon, Receipt, Store, Sun } from 'lucide-react';
+import React from 'react';
+import { Moon, Receipt, Settings2, Store, Sun } from 'lucide-react';
 import { NavSection, ThemeMode } from '../types/pos';
 import { SuvaiciousLogo } from './SuvaiciousLogo';
 
@@ -8,6 +8,7 @@ interface LeftSidebarProps {
   onSelectNav: (nav: NavSection) => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
+  onOpenBillSettings: () => void;
 }
 
 const NAV_ITEMS: { id: NavSection; label: string; icon: React.ReactNode }[] = [
@@ -19,6 +20,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   onSelectNav,
   theme,
   onToggleTheme,
+  onOpenBillSettings,
 }) => {
   return (
     <aside className="left-sidebar" aria-label="POS Main Navigation">
@@ -56,6 +58,16 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
       </nav>
 
       <div className="left-sidebar__footer">
+        <button
+          type="button"
+          className="left-sidebar__theme-btn"
+          onClick={onOpenBillSettings}
+          title="Customize Bill & Receipt"
+          aria-label="Customize Bill & Receipt"
+        >
+          <Settings2 size={16} />
+          <span>Bill Setup</span>
+        </button>
         <button
           type="button"
           className="left-sidebar__theme-btn"

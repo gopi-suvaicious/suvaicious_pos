@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { MenuProduct } from '../types/pos';
 
@@ -98,13 +98,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         className="product-card__media"
         style={{ background: getHeaderGradient(product) }}
       >
-        <div className="product-card__circle-bg" aria-hidden="true" />
-        <img
-          src={product.image}
-          alt={product.name}
-          className="product-card__img"
-          loading="lazy"
-        />
+        {product.image ? (
+          <img
+            src={product.image}
+            alt={product.name}
+            className="product-card__img"
+            loading="lazy"
+          />
+        ) : (
+          <div className="product-card__img-placeholder" aria-hidden="true">
+            <span>No Image</span>
+          </div>
+        )}
 
         <span
           className={`product-card__veg-box ${
@@ -125,8 +130,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             Out of Stock
           </span>
         ) : isCustomizable ? (
-          <span className="product-card__status-pill product-card__status-pill--custom">
-            Customizable
+          <span
+            className="product-card__custom-badge"
+            title="Customizable"
+            aria-label="Customizable"
+          >
+            <Pencil size={12} />
           </span>
         ) : null}
       </div>

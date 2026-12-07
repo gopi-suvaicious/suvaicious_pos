@@ -1,11 +1,11 @@
-﻿import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, ShoppingBag } from 'lucide-react';
 import { INITIAL_CATEGORIES, INITIAL_PRODUCTS } from './data/menuData';
 import {
+  BillCustomizationSettings,
   CartItem,
   CategoryItem,
   DiscountType,
-  FoodTypeFilter,
   HeldOrder,
   MenuProduct,
   NavSection,
@@ -13,7 +13,6 @@ import {
   PaymentMethod,
   SelectedCustomization,
   ThemeMode,
-  UiScale,
 } from './types/pos';
 import { LeftSidebar } from './components/LeftSidebar';
 import { CentreFoodWorkspace } from './components/CentreFoodWorkspace';
@@ -21,6 +20,8 @@ import { CartBillingPanel } from './components/CartBillingPanel';
 import { CustomizationModal } from './components/CustomizationModal';
 import { PaymentModal } from './components/PaymentModal';
 import { ProductFormModal } from './components/ProductFormModal';
+import { BillCustomizationModal } from './components/BillCustomizationModal';
+import { loadBillSettings, saveBillSettings } from './utils/billSettings';
 
 const STORAGE_CATEGORIES_KEY = 'suvaicious-pos-categories';
 const STORAGE_PRODUCTS_KEY = 'suvaicious-pos-products';
@@ -49,24 +50,6 @@ export function App() {
     }
     return 'light';
   });
-
-  const [uiScale, setUiScale] = useState<UiScale>(() => {
-    try {
-      const saved = window.localStorage.getItem('suvaicious-pos-scale');
-      if (saved === 'sm' || saved === 'md' || saved === 'lg') return saved;
-    } catch {
-      // Ignore storage errors
-    }
-    return 'sm';
-  });
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem('suvaicious-pos-scale', uiScale);
-    } catch {
-      // Ignore storage errors
-    }
-  }, [uiScale]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -116,7 +99,7 @@ export function App() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCategory, setSelectedCategory] =
     useState<string>('All Items');
-  const [foodTypeFilter, setFoodTypeFilter] = useState<FoodTypeFilter>('all');
+
   const [availableOnly, setAvailableOnly] = useState<boolean>(true);
 
   // Modals
@@ -322,7 +305,6 @@ export function App() {
   const handleClearFilters = useCallback(() => {
     setSearchQuery('');
     setSelectedCategory('All Items');
-    setFoodTypeFilter('all');
     setAvailableOnly(true);
   }, []);
 
@@ -503,16 +485,31 @@ export function App() {
     [grandTotal, showToast],
   );
 
+  const [isBillSettingsOpen, setIsBillSettingsOpen] = useState(false);
+  const [billSettings, setBillSettings] = useState<BillCustomizationSettings>(
+    () => loadBillSettings(),
+  );
+
+  const handleSaveBillSettings = useCallback(
+    (next: BillCustomizationSettings) => {
+      setBillSettings(next);
+      saveBillSettings(next);
+      showToast('Bill customization saved');
+    },
+    [showToast],
+  );
+
   const activeCategories = isEditMode ? draftCategories : categories;
   const activeProducts = isEditMode ? draftProducts : products;
 
   return (
-    <div className="pos-shell" data-scale={uiScale}>
+    <div className="pos-shell" data-scale="md">
       <LeftSidebar
         activeNav={activeNav}
         onSelectNav={setActiveNav}
         theme={theme}
         onToggleTheme={toggleTheme}
+        onOpenBillSettings={() => setIsBillSettingsOpen(true)}
       />
 
       <CentreFoodWorkspace
@@ -524,8 +521,6 @@ export function App() {
         onSearchChange={setSearchQuery}
         selectedCategory={selectedCategory}
         onSelectCategory={setSelectedCategory}
-        foodTypeFilter={foodTypeFilter}
-        onFoodTypeChange={setFoodTypeFilter}
         availableOnly={availableOnly}
         onToggleAvailableOnly={() => setAvailableOnly((v) => !v)}
         onClearFilters={handleClearFilters}
@@ -534,8 +529,6 @@ export function App() {
         onDiscardHeldOrder={handleDiscardHeldOrder}
         theme={theme}
         onToggleTheme={toggleTheme}
-        uiScale={uiScale}
-        onChangeUiScale={setUiScale}
         isEditMode={isEditMode}
         onEnterEditMode={handleEnterEditMode}
         onSaveEditMode={handleSaveEditMode}
@@ -643,8 +636,16 @@ export function App() {
         discountAmount={discountAmount}
         gstAmount={gstAmount}
         grandTotal={grandTotal}
+        billSettings={billSettings}
         onClose={() => setIsPaymentOpen(false)}
         onCompletePayment={handleCompletePayment}
+      />
+
+      <BillCustomizationModal
+        isOpen={isBillSettingsOpen}
+        settings={billSettings}
+        onSave={handleSaveBillSettings}
+        onClose={() => setIsBillSettingsOpen(false)}
       />
 
       {toastMessage && (
