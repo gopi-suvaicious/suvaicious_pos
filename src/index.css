@@ -3803,8 +3803,9 @@ input {
   }
 
   .cat-dd__panel {
-    right: 0;
-    left: auto;
+    left: 0;
+    right: auto;
+    width: min(280px, calc(100vw - 24px));
   }
 
   .held-popover {
