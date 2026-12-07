@@ -33,6 +33,7 @@ export interface MenuProduct {
   category: string;
   price: number;
   image: string;
+  imagePosition?: string;
   foodType: FoodType;
   availability: boolean;
   bestseller: boolean;

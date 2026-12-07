@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { MenuProduct } from '../types/pos';
+import { FALLBACK_PRODUCT_IMAGE } from '../config/imageConfig';
 
 interface ProductCardProps {
   product: MenuProduct;
@@ -103,7 +104,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             src={product.image}
             alt={product.name}
             className="product-card__img"
+            style={{ objectPosition: product.imagePosition || 'center' }}
             loading="lazy"
+            onError={(e) => {
+              if (e.currentTarget.src !== FALLBACK_PRODUCT_IMAGE) {
+                e.currentTarget.src = FALLBACK_PRODUCT_IMAGE;
+              }
+            }}
           />
         ) : (
           <div className="product-card__img-placeholder" aria-hidden="true">
